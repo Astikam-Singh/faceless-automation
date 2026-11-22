@@ -1,13 +1,17 @@
 ﻿import os
 from kokoro_onnx import Kokoro
 import soundfile as sf
+import yaml
 
 class TextToSpeech:
     """
     Handles voiceover generation using Kokoro ONNX for high-quality TTS.
     """
-    def __init__(self):
+    def __init__(self, config_path="config.yaml"):
         base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(config_path, "r", encoding="utf-8") as f:
+            self.config = yaml.load(f, Loader=yaml.SafeLoader)
+        self.voice = self.config.get('tts', {}).get('voice', 'am_michael')
         self.kokoro = Kokoro(
             os.path.join(base_dir, "assets", "kokoro-v1.0.onnx"),
             os.path.join(base_dir, "assets", "voices-v1.0.bin")
@@ -22,12 +26,12 @@ class TextToSpeech:
         if not text:
             return None
         
-        print(f"🔊 Generating local voiceover with Kokoro: {text[:50]}...")
+        print(f"🔊 Generating local voiceover with Kokoro (voice: {self.voice}): {text[:50]}...")
         
         try:
             samples, sample_rate = self.kokoro.create(
                 text,
-                voice="af_heart",
+                voice=self.voice,
                 speed=1.0,
                 lang="en-us",
             )
