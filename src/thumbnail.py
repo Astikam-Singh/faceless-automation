@@ -99,10 +99,9 @@ class ThumbnailGenerator:
     
     def _add_trendy_text(self, draw, text):
         """Render a bold, condensed, high-contrast hook without repeating the full title."""
-        words = str(text).strip().split()[:7]
-        if not words:
+        hook = self._sanitize_thumbnail_text(text)
+        if not hook:
             return
-        hook = " ".join(words).upper()
         font_paths = [
             "C:/Windows/Fonts/impact.ttf",
             "C:/Windows/Fonts/arialbd.ttf",
@@ -142,6 +141,18 @@ class ThumbnailGenerator:
             draw.text((68, y + 5), line, font=font, fill="#050505", stroke_width=7, stroke_fill="#050505")
             draw.text((64, y), line, font=font, fill=color, stroke_width=4, stroke_fill="#08090B")
             y += line_height
+
+    @staticmethod
+    def _sanitize_thumbnail_text(text):
+        """Keep 3-5 strong words and remove dangling connectors."""
+        words = str(text).upper().replace("-", " ").split()
+        dangling = {"THE", "A", "AN", "TO", "OF", "AND", "FOR", "WITH", "IN", "ON", "FROM", "YOUR", "DISCOVER"}
+        words = words[:5]
+        while words and words[-1] in dangling:
+            words.pop()
+        if len(words) < 3:
+            return ""
+        return " ".join(words)
 
     @staticmethod
     def _thumbnail_copy(title):

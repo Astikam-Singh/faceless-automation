@@ -71,8 +71,12 @@ class AssetFetcher:
             return min(sufficient, key=lambda item: item.get(dimension, 0))
         return max(candidates, key=lambda item: item.get(dimension, 0))
 
-    def fetch_video(self, query: str, output_path: str = "output/clip.mp4", orientation="landscape"):
+    def fetch_video(self, query, output_path: str = "output/clip.mp4", orientation="landscape"):
         os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+
+        if isinstance(query, dict):
+            query = query.get('text') or query.get('visual_prompt') or "stoic philosophy"
+        query = str(query)
 
         if not self.pexels_key or self.pexels_key == "YOUR_PEXELS_API_KEY":
             print(f"Warning: Pexels API key not set. Cannot fetch a unique shot for '{query}'.")

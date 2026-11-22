@@ -64,7 +64,7 @@ class ScriptGenerator:
 
         thumbnail_text = script.get("thumbnail_text")
         if isinstance(thumbnail_text, str):
-            script["thumbnail_text"] = " ".join(thumbnail_text.split()[:7])
+            script["thumbnail_text"] = " ".join(thumbnail_text.split()[:5])
         return script
 
     def _request_json(self, prompt):
@@ -144,7 +144,7 @@ class ScriptGenerator:
                     "You MUST use high-converting formats like 'Top [N] Stoic Rules to [DESIRED OUTCOME]', "
                     "'Why You Feel [PAIN/PROBLEM] (And How Stoics Fixed It)', or '7 Things Mentally Strong People Do When [SITUATION]'. "
                     "Do not start the title with the channel or brand name. "
-                    "Add 'thumbnail_text' as a punchy, emotional 3-7-word phrase for large all-caps display; "
+                    "Add 'thumbnail_text' as a complete, punchy 3-5-word hook for large all-caps display; never end on a connector or verb. "
                     "it must create a strong curiosity gap and complement rather than repeat the title. "
                     "Return valid JSON with keys 'title', 'thumbnail_text', 'description', 'hashtags', and 'segments'. "
                     "Provide 2-3 segments, each with 'text' and a distinct cinematic 'visual_prompt'. "
@@ -217,7 +217,7 @@ class ScriptGenerator:
             "Title: Highly clickable and curiosity-driven, under 90 characters. "
             "Must use single-insight formats like 'The 1 Stoic Rule That Changes Everything', 'Why You Never Have Time', "
             "or 'The Mental Trap Destroying Your Focus'. Do not start with the brand name. "
-            "Add 'thumbnail_text' as a punchy, emotional 3-7-word phrase for large all-caps display that creates a curiosity gap. "
+            "Add 'thumbnail_text' as a complete, punchy 3-5-word hook for large all-caps display. Never end on a connector or verb such as 'the', 'to', 'of', 'and', 'discover', or 'from'. "
             "Return valid JSON with keys 'title', 'thumbnail_text', 'description', 'hashtags', and 'segments' "
             "(a list of objects with 'text' and 'visual_prompt'). Do not return an outline or summary."
         )

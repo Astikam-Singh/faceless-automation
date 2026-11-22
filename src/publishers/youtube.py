@@ -169,53 +169,67 @@ Join {self.brand_name} for daily stoic wisdom and modern mindset strategies.
         print(f"   - Privacy: {metadata['privacy']}")
         
         try:
-            # Prepare video upload
-            body = {
-                'snippet': {
-                    'title': metadata['title'],
-                    'description': metadata['description'],
-                    'tags': metadata['tags'],
-                    'categoryId': metadata['category']
-                },
-                'status': {
-                    'privacyStatus': metadata['privacy'],
-                    'selfDeclaredMadeForKids': False
-                }
-            }
-            
-            # Create media upload object
-            media = MediaFileUpload(
-                video_path,
-                mimetype='video/mp4',
-                resumable=True
-            )
-            
-            # Execute upload
-            request = self.youtube.videos().insert(
-                part=','.join(body.keys()),
-                body=body,
-                media_body=media
-            )
-            
-            response = request.execute()
-            
-            video_id = response['id']
-            video_url = f"https://youtu.be/{video_id}"
-            
-            print(f"\n✅ YouTube upload successful!")
-            print(f"   Video ID: {video_id}")
-            print(f"   Video URL: {video_url}")
+            for attempt in range(max_retries):
+                try:
+                    # Prepare video upload
+                    body = {
+                        'snippet': {
+                            'title': metadata['title'],
+                            'description': metadata['description'],
+                            'tags': metadata['tags'],
+                            'categoryId': metadata['category']
+                        },
+                        'status': {
+                            'privacyStatus': metadata['privacy'],
+                            'selfDeclaredMadeForKids': False
+                        }
+                    }
+                    
+                    # Create media upload object with 10MB chunks for resumable upload
+                    media = MediaFileUpload(
+                        video_path,
+                        mimetype='video/mp4',
+                        chunksize=1024 * 1024 * 10,
+                        resumable=True
+                    )
+                    
+                    # Execute upload
+                    request = self.youtube.videos().insert(
+                        part=','.join(body.keys()),
+                        body=body,
+                        media_body=media
+                    )
+                    
+                    response = None
+                    while response is None:
+                        status, response = request.next_chunk()
+                        if status:
+                            print(f"   Upload progress: {int(status.progress() * 100)}%", end="\r")
+                    
+                    video_id = response['id']
+                    video_url = f"https://youtu.be/{video_id}"
+                    
+                    print(f"\n✅ YouTube upload successful!")
+                    print(f"   Video ID: {video_id}")
+                    print(f"   Video URL: {video_url}")
 
-            # Upload custom thumbnail if provided
-            if thumbnail_path and os.path.exists(thumbnail_path):
-                self.set_video_thumbnail(video_id, thumbnail_path)
-            
-            return {
-                'success': True,
-                'video_id': video_id,
-                'video_url': video_url,
-                'timestamp': datetime.now().isoformat()
-            }
+                    # Upload custom thumbnail if provided
+                    if thumbnail_path and os.path.exists(thumbnail_path):
+                        self.set_video_thumbnail(video_id, thumbnail_path)
+                    
+                    return {
+                        'success': True,
+                        'video_id': video_id,
+                        'video_url': video_url,
+                        'timestamp': datetime.now().isoformat()
+                    }
+                except Exception as ex:
+                    print(f"\n❌ Upload attempt {attempt + 1} failed: {ex}")
+                    if attempt < max_retries - 1:
+                        print(f"Retrying in {(attempt + 1) * 5} seconds...")
+                        time.sleep((attempt + 1) * 5)
+                    else:
+                        raise ex
             
         except Exception as e:
             print(f"❌ Upload failed: {str(e)}")
