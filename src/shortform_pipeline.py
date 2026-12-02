@@ -41,7 +41,7 @@ def run_shortform():
     ]
     
     renderer = VideoRenderer(is_longform=False)
-    video_path = renderer.render(audio_path, clips, f"{filename_base}.mp4")
+    video_path = renderer.render(audio_path, clips, f"{filename_base}.mp4", segments=segments)
     
     # Publish to YouTube Shorts, Instagram Reels, and Facebook Reels
     YouTubePublisher().upload_video(script, video_path)

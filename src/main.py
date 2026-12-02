@@ -83,8 +83,8 @@ def main():
         print("\n[5/7] Rendering...")
         with ThreadPool(processes=2) as pool:
             # Only render if valid audio path exists
-            params_long = (audio_long, long_clips, f"{filename_base}_longform.mp4") if audio_long else None
-            params_short = (audio_short, short_clips, f"{filename_base}_shortform.mp4") if audio_short else None
+            params_long = (audio_long, long_clips, f"{filename_base}_longform.mp4", l_segments) if audio_long else None
+            params_short = (audio_short, short_clips, f"{filename_base}_shortform.mp4", s_segments) if audio_short else None
             
             ar_long = pool.apply_async(VideoRenderer(is_longform=True).render, params_long) if params_long else None
             ar_short = pool.apply_async(VideoRenderer(is_longform=False).render, params_short) if params_short else None

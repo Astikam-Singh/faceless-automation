@@ -42,7 +42,7 @@ def run_longform():
     ]
     
     renderer = VideoRenderer(is_longform=True)
-    video_path = renderer.render(audio_path, clips, f"{filename_base}.mp4")
+    video_path = renderer.render(audio_path, clips, f"{filename_base}.mp4", segments=segments)
     
     qa = QAEngine()
     text_content = " ".join([s.get('text', '') for s in segments])

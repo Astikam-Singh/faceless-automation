@@ -2,8 +2,10 @@
 import shutil
 import subprocess
 import tempfile
+import textwrap
 
 import imageio_ffmpeg
+from PIL import Image, ImageDraw, ImageFont
 from moviepy.editor import AudioFileClip, VideoFileClip, CompositeVideoClip
 from src.config_loader import load_config
 
@@ -76,7 +78,89 @@ class VideoRenderer:
         escaped_path = absolute_path.replace("'", "'\\''")
         return f"file '{escaped_path}'\n"
 
-    def render(self, audio_path: str, processed_clips_paths: list, output_path: str = "output/final_video.mp4"):
+    @staticmethod
+    def _create_subtitle_clip(text, duration, start_time, video_width, video_height, font_size=52):
+        img_w, img_h = video_width, int(video_height * 0.25)
+        img = Image.new("RGBA", (img_w, img_h), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+        
+        font = None
+        font_paths = [
+            "C:/Windows/Fonts/impact.ttf",
+            "C:/Windows/Fonts/arialbd.ttf",
+            "C:/Windows/Fonts/ArialN.ttf",
+        ]
+        for path in font_paths:
+            try:
+                font = ImageFont.truetype(path, font_size)
+                break
+            except Exception:
+                continue
+        if font is None:
+            font = ImageFont.load_default()
+            
+        wrapped_lines = textwrap.wrap(text, width=28)
+        
+        y = 20
+        for line in wrapped_lines:
+            bbox = draw.textbbox((0, 0), line, font=font)
+            w = bbox[2] - bbox[0]
+            x = (img_w - w) // 2
+            
+            for adj_x in [-3, 0, 3]:
+                for adj_y in [-3, 0, 3]:
+                    draw.text((x + adj_x, y + adj_y), line, font=font, fill=(0, 0, 0, 255))
+            draw.text((x, y), line, font=font, fill=(255, 220, 0, 255))
+            y += font.size + 8
+            
+        temp_sub_path = tempfile.mktemp(suffix=".png")
+        img.save(temp_sub_path)
+        
+        from moviepy.editor import ImageClip
+        sub_clip = ImageClip(temp_sub_path).set_start(start_time).set_duration(duration).set_position(("center", int(video_height * 0.72)))
+        return sub_clip
+
+    def _generate_caption_clips(self, segments, duration, video_width, video_height):
+        if not segments:
+            return []
+            
+        all_words = []
+        for seg in segments:
+            if isinstance(seg, dict) and 'text' in seg:
+                words = seg['text'].split()
+                all_words.extend(words)
+                
+        if not all_words:
+            return []
+            
+        time_per_word = duration / max(1, len(all_words))
+        
+        caption_clips = []
+        chunk_size = 4
+        current_time = 0.0
+        
+        font_size = self.config.get('captions', {}).get('font_size', 52)
+        
+        for i in range(0, len(all_words), chunk_size):
+            chunk = all_words[i:i+chunk_size]
+            chunk_text = " ".join(chunk).upper()
+            chunk_duration = len(chunk) * time_per_word
+            chunk_duration = max(0.8, min(chunk_duration, 3.5))
+            
+            if current_time >= duration:
+                break
+                
+            actual_duration = min(chunk_duration, duration - current_time)
+            
+            clip = self._create_subtitle_clip(
+                chunk_text, actual_duration, current_time, video_width, video_height, font_size
+            )
+            caption_clips.append(clip)
+            current_time += actual_duration
+            
+        return caption_clips
+
+    def render(self, audio_path: str, processed_clips_paths: list, output_path: str = "output/final_video.mp4", segments: list = None):
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
         audio_clip = AudioFileClip(audio_path)
         duration = audio_clip.duration
@@ -188,6 +272,10 @@ class VideoRenderer:
                 sub_anim = VideoFileClip(anim_path).resize(width=self.width * 0.3)
                 sub_anim = sub_anim.set_position(("center", "bottom")).set_start(duration - 5)
                 overlay_elements.append(sub_anim)
+
+            if self.config.get('captions', {}).get('enabled', True) and segments:
+                caption_clips = self._generate_caption_clips(segments, duration, self.width, self.height)
+                overlay_elements.extend(caption_clips)
 
             video = CompositeVideoClip(overlay_elements).set_audio(audio_clip)
             unique_suffix = os.path.basename(output_path).replace('.mp4', '')
