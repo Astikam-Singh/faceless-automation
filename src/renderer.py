@@ -134,34 +134,30 @@ class VideoRenderer:
             return []
             
         time_per_word = duration / max(1, len(all_words))
-        caption_clips = []
         
-        font_size = self.config.get('captions', {}).get('font_size', 52)
+        caption_clips = []
+        chunk_size = 4
         current_time = 0.0
         
-        phrase_size = 4
-        for p_idx in range(0, len(all_words), phrase_size):
-            phrase_words = all_words[p_idx:p_idx+phrase_size]
-            phrase_duration = len(phrase_words) * time_per_word
+        font_size = self.config.get('captions', {}).get('font_size', 52)
+        
+        for i in range(0, len(all_words), chunk_size):
+            chunk = all_words[i:i+chunk_size]
+            chunk_text = " ".join(chunk).upper()
+            chunk_duration = len(chunk) * time_per_word
+            chunk_duration = max(0.8, min(chunk_duration, 3.5))
             
-            sub_word_list = []
-            sub_duration = max(0.2, phrase_duration / max(1, len(phrase_words)))
+            if current_time >= duration:
+                break
+                
+            actual_duration = min(chunk_duration, duration - current_time)
             
-            for w in phrase_words:
-                sub_word_list.append(w)
-                current_phrase_text = " ".join(sub_word_list).upper()
-                
-                if current_time >= duration:
-                    break
-                    
-                actual_duration = min(sub_duration, duration - current_time)
-                
-                clip = self._create_subtitle_clip(
-                    current_phrase_text, actual_duration, current_time, video_width, video_height, font_size
-                )
-                caption_clips.append(clip)
-                current_time += actual_duration
-                
+            clip = self._create_subtitle_clip(
+                chunk_text, actual_duration, current_time, video_width, video_height, font_size
+            )
+            caption_clips.append(clip)
+            current_time += actual_duration
+            
         return caption_clips
 
     def render(self, audio_path: str, processed_clips_paths: list, output_path: str = "output/final_video.mp4", segments: list = None):
